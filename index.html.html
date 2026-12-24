@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Merry Christmas</title>
+<meta name="claude:search" content="An animated Christmas greeting card with a realistic decorated pine tree swaying in the wind, presents, falling snow, a golden heading and a personal holiday note on a night sky.">
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
+<style>
+*{margin:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{background:radial-gradient(ellipse at 50% 62%,#22467f,#0e1f49 40%,#050a20 75%,#02030c) #02030c;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+h1{font:400 clamp(3rem,min(13vw,12vh),7.5rem)/1.3 "Great Vibes",cursive;color:#ffe9a8;text-align:center;white-space:nowrap;animation:halo 3s ease-in-out infinite alternate}
+@keyframes halo{from{text-shadow:0 0 8px #ffcc55,0 0 22px #e89b2c}to{text-shadow:0 0 16px #ffe08a,0 0 45px #ffb52e,0 0 75px #c97a12}}
+.wish{font:italic clamp(.95rem,2.3vh,1.3rem)/1.45 Georgia,serif;color:#fff3d6;text-align:center;max-width:36em;margin:0 auto;padding:0 16px;text-shadow:0 0 10px #e89b2c88,0 1px 3px #000}
+#scene{flex:1;min-height:0;width:100%}
+body{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+</style>
+</head>
+<body>
+<h1>Merry Christmas!</h1>
+<p class="wish">Dear Swikriti and Sangye,<br>you make life brighter just by being in it. May your Christmas be full of warmth, laughter and everything that makes you smile. I’m so lucky to have you as my sisters. Love you both! ❤️</p>
+<canvas id="scene" role="img" aria-label="A decorated pine tree swaying in the wind"></canvas>
+<canvas id="snow"></canvas>
+<script>
+const R = (a, b) => a + Math.random() * (b - a), TAU = Math.PI * 2;
+const scene = document.getElementById('scene'), sc = scene.getContext('2d');
+const sky = document.getElementById('snow'), sn = sky.getContext('2d');
+const make = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+function line(g, x1, y1, x2, y2, color, width) {
+  g.strokeStyle = color; g.lineWidth = width; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+}
+
+/* Pine branches, painted needle by needle */
+function branch(light, frosted) {
+  const c = make(520, 260), g = c.getContext('2d');
+  g.scale(2, 2); g.lineCap = 'round';
+  const at = t => [8 + 225 * t, 50 + 34 * t * t - 10 * Math.sin(t * 3)];
+  function twig(x, y, angle, len) {
+    const ex = x + Math.cos(angle) * len, ey = y + Math.sin(angle) * len;
+    line(g, x, y, ex, ey, '#35271a', 1.5);
+    for (let d = 0; d < len; d += 1.7) {
+      const px = x + Math.cos(angle) * d, py = y + Math.sin(angle) * d;
+      for (const side of [-1, 1]) {
+        const a = angle + side * R(.45, 1), n = R(7, 13);
+        line(g, px, py, px + Math.cos(a) * n, py + Math.sin(a) * n,
+          `hsl(${R(125, 165)},${R(35, 55)}%,${light + R(-7, 9)}%)`, R(.7, 1.2));
+      }
+    }
+    if (frosted && Math.random() < .5) line(g, x, y - 4, x + (ex - x) * .7, y + (ey - y) * .7 - 4, 'rgba(225,240,255,.6)', R(1.5, 3));
+  }
+  for (let t = .05; t < .95; t += .065) {
+    const [x, y] = at(t), len = (1 - t) * 55 + 14;
+    twig(x, y, R(-.75, -.35), len * R(.6, 1));
+    twig(x, y, R(.4, .95), len * R(.7, 1.1));
+    twig(x, y, R(-.1, .25), 24);
+  }
+  twig(...at(.93), .3, 20);
+  return c;
+}
+const dark = [0, 1, 2].map(() => branch(13, false));
+const lit = [0, 1, 2, 3].map(i => branch(24, i < 2));
+
+/* Build the tree in a 600 x 690 world */
+const parts = [];
+const add = (y, angle, len, img, flip) => parts.push({ y, angle, len, img, flip, p: R(0, TAU) });
+const pick = a => a[Math.floor(R(0, a.length))];
+for (let y = 565; y > 130; y -= 15) {
+  const w = 16 + (y - 90) * .48;
+  for (const f of [1, -1]) {
+    add(y + R(-6, 6), R(-.12, .2), w * R(.9, 1.1), pick(dark), f);
+    add(y + R(-9, 9), R(.25, .6), w * R(.65, .95), pick(lit), f);
+    add(y + R(-9, 9), R(.9, 1.45), Math.min(w * .7, 95), pick(lit), f);
+  }
+}
+for (let y = 180; y > 100; y -= 10) for (const f of [1, -1]) add(y, R(.5, 1.2), (y - 70) * .55, pick(lit), f);
+
+/* Decorations */
+const COLORS = ['#ff4d5e', '#ffc93f', '#4dc8ff', '#62f58a', '#ff77dd'];
+const glows = COLORS.map(col => {
+  const c = make(64, 64), g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, '#fff'); r.addColorStop(.12, col); r.addColorStop(.4, col + '55'); r.addColorStop(1, col + '00');
+  g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+  return c;
+});
+const halfAt = y => (y - 90) * .43;
+const lights = [], balls = [];
+for (const [y, sag] of [[210, 25], [300, 40], [395, 48], [490, 55]]) {
+  const w = halfAt(y + 25), n = Math.round(w / 9);
+  for (let i = 0; i <= n; i++) {
+    const u = i / n * 2 - 1;
+    lights.push({ x: 300 + u * w, y: y + sag * (1 - u * u) + u * 14 + R(-4, 4), c: Math.floor(R(0, 5)), p: R(0, TAU) });
+  }
+}
+for (let i = 0; i < 70; i++) {
+  const y = R(160, 555);
+  lights.push({ x: 300 + R(-1, 1) * halfAt(y), y, c: 1, p: R(0, TAU) });
+}
+for (let i = 0; i < 2000 && balls.length < 30; i++) {
+  const y = R(175, 560), x = 300 + R(-1, 1) * halfAt(y);
+  if (balls.every(b => Math.hypot(b.x - x, b.y - y) > 45))
+    balls.push({ x, y, r: 7 + (y - 150) / 80, col: pick(['#d8102c', '#e6a817', '#1765c9', '#c9d2e0', '#8b2bb5']) });
+}
+
+let wind = 0;
+const flexAt = y => Math.pow(Math.max(0, (600 - y) / 500), 1.7);
+const sway = y => (wind * 16 + bend) * flexAt(y);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* Physics: springy trunk, gravity for tosses, swinging baubles, loose snow */
+let bend = 0, bendV = 0, lastV = 0, lift = 0, liftV = 0, swingA = 0, swingV = 0;
+let view = { k: 1, x: 0, y: 0 }, grab = null, finger = null, puffs = [];
+function shed(n, power) {
+  for (let i = 0; i < n && puffs.length < 250; i++) {
+    const y = R(130, 540);
+    puffs.push({ x: view.x + (300 + R(-1, 1) * halfAt(y) + sway(y)) * view.k, y: view.y + (y - lift) * view.k,
+      vx: R(-60, 60) + bendV * power, vy: R(-90, 20), life: R(.7, 1.6) });
+  }
+}
+const world = e => {
+  const r = scene.getBoundingClientRect();
+  return { x: (e.clientX - r.left - view.x) / view.k, y: (e.clientY - r.top - view.y) / view.k };
+};
+addEventListener('pointerdown', e => {
+  finger = { x: e.clientX, y: e.clientY, vx: 0, vy: 0, t: e.timeStamp };
+  const q = world(e), y = q.y + lift;
+  if (y > 60 && y < 650 && Math.abs(q.x - 300 - sway(y)) < Math.max(50, halfAt(y)) + 30)
+    grab = { x: q.x, y: q.y, bend, lift, f: Math.max(.3, flexAt(y)), moved: false, t: e.timeStamp };
+});
+addEventListener('pointermove', e => {
+  const old = finger, ms = old ? Math.max(8, e.timeStamp - old.t) : 16;
+  finger = { x: e.clientX, y: e.clientY, t: e.timeStamp,
+    vx: old ? (e.clientX - old.x) / ms * 1000 : 0, vy: old ? (e.clientY - old.y) / ms * 1000 : 0 };
+  if (!grab) return;
+  const q = world(e), next = clamp(grab.bend + (q.x - grab.x) / grab.f, -170, 170), up = clamp(grab.lift + grab.y - q.y, 0, 230);
+  bendV = clamp((next - bend) / ms * 1000, -1100, 1100); liftV = clamp((up - lift) / ms * 1000, -900, 900);
+  bend = next; lift = up;
+  if (Math.hypot(q.x - grab.x, q.y - grab.y) > 8) grab.moved = true;
+});
+function release(e) {
+  if (grab) {
+    if (!grab.moved) { bendV += grab.x < 300 ? 320 : -320; shed(30, .1); }
+    else {
+      if (e.timeStamp - finger.t > 100) bendV = liftV = 0;
+      shed(40, .2);
+    }
+  }
+  grab = null;
+  if (e.pointerType !== 'mouse') finger = null;
+}
+addEventListener('pointerup', release);
+addEventListener('pointercancel', release);
+
+function physics(dt) {
+  if (!dt) return;
+  if (!grab) {
+    bendV += (-40 * bend - 1.5 * bendV) * dt; bend += bendV * dt;
+    liftV -= 1300 * dt; lift += liftV * dt;
+    if (lift > 260) { lift = 260; liftV = 0; }
+    if (lift <= 0) {
+      const hit = liftV < -160;
+      if (hit) { shed(60, .1); bendV += R(-1, 1) * -liftV * .4; swingV += R(-3, 3); }
+      lift = 0; liftV = hit ? -liftV * .38 : 0;
+    }
+  }
+  swingV += (-28 * swingA - 1.4 * swingV) * dt - (bendV - lastV) * .006;
+  swingV = clamp(swingV, -7, 7); swingA = clamp(swingA + swingV * dt, -1.1, 1.1);
+  lastV = bendV;
+}
+
+function ball(b, t) {
+  const x = b.x + sway(b.y), swing = Math.sin(t * 2 + b.x) * .08 + wind * .14 + swingA;
+  sc.save(); sc.translate(x, b.y - b.r - 9); sc.rotate(-swing); sc.translate(0, b.r + 9);
+  line(sc, 0, -b.r - 9, 0, -b.r, '#d9c27a', 1);
+  const g = sc.createRadialGradient(-b.r * .35, -b.r * .4, 1, 0, 0, b.r);
+  g.addColorStop(0, '#fff'); g.addColorStop(.25, b.col); g.addColorStop(1, '#14040c');
+  sc.fillStyle = g; sc.beginPath(); sc.arc(0, 0, b.r, 0, TAU); sc.fill();
+  sc.fillStyle = '#d4a72c'; sc.fillRect(-3, -b.r - 3, 6, 4);
+  sc.restore();
+}
+
+function gift([x, y, w, h, col, rib]) {
+  const d = w * .25;
+  const face = (pts, shade) => {
+    sc.beginPath(); pts.forEach(p => sc.lineTo(...p)); sc.closePath();
+    sc.fillStyle = col; sc.fill(); sc.fillStyle = shade; sc.fill();
+  };
+  sc.fillStyle = 'rgba(5,15,40,.45)'; sc.beginPath(); sc.ellipse(x + w / 2 + 6, y + h, w * .75, 9, 0, 0, TAU); sc.fill();
+  face([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], 'rgba(0,0,0,.08)');
+  face([[x + w, y], [x + w + d, y - d * .6], [x + w + d, y + h - d * .6], [x + w, y + h]], 'rgba(0,0,0,.45)');
+  face([[x, y], [x + d, y - d * .6], [x + w + d, y - d * .6], [x + w, y]], 'rgba(255,255,255,.22)');
+  sc.fillStyle = rib; sc.fillRect(x + w * .43, y, w * .14, h);
+  const m = x + w / 2 + d / 2, top = y - d * .3;
+  line(sc, x + w / 2, y, x + w / 2 + d, y - d * .6, rib, w * .12);
+  for (const s of [-1, 1]) {
+    sc.fillStyle = rib; sc.beginPath(); sc.ellipse(m + s * w * .12, top - 6, w * .13, w * .07, s * .5, 0, TAU); sc.fill();
+  }
+}
+const gifts = [[70,590,72,60,'#a80d28','#f4cd68'],[160,612,56,46,'#155aa8','#e8eef8'],[232,628,42,34,'#d89b18','#8c0c22'],
+  [345,620,58,44,'#63228f','#f4cd68'],[420,592,70,66,'#0d7a48','#e62f45'],[505,625,44,36,'#c31f35','#f5f5f5']];
+
+function star(x, y, t) {
+  sc.globalCompositeOperation = 'lighter';
+  const s = 130 + Math.sin(t * 3) * 14;
+  sc.drawImage(glows[1], x - s / 2, y - s / 2, s, s);
+  sc.globalCompositeOperation = 'source-over';
+  sc.fillStyle = '#ffe27a'; sc.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = i * Math.PI / 5 - Math.PI / 2 + wind * .06, r = i % 2 ? 12 : 29;
+    sc.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+  }
+  sc.fill();
+}
+
+let W, H, SH, ratio, flakes, stars;
+function resize() {
+  ratio = Math.min(devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight; SH = scene.clientHeight;
+  sky.width = W * ratio; sky.height = H * ratio;
+  scene.width = W * ratio; scene.height = SH * ratio;
+  flakes = Array.from({ length: Math.min(280, Math.round(W * H / 4500)) }, () => {
+    const z = R(.2, 1); return { x: R(0, W), y: R(0, H), z, p: R(0, TAU) };
+  });
+  stars = Array.from({ length: Math.round(W * H / 7000) }, () => ({ x: R(0, W), y: R(0, H), p: R(0, TAU) }));
+}
+
+let last = 0;
+function frame(ms) {
+  const t = ms / 1000, dt = Math.min(t - last, .05); last = t;
+  const gust = Math.pow(Math.max(0, Math.sin(t * .37)), 4);
+  wind = Math.sin(t * 1.1) * .35 + Math.sin(t * 2.7) * .12 + gust * (.8 + Math.sin(t * 4) * .2);
+
+  physics(dt);
+  sc.setTransform(ratio, 0, 0, ratio, 0, 0); sc.clearRect(0, 0, W, SH);
+  const k = Math.min(W / 560, SH / 640);
+  view = { k, x: W / 2 - 300 * k, y: SH - 680 * k };
+  sc.translate(view.x, view.y); sc.scale(k, k);
+
+  sc.fillStyle = '#b9cdf0'; sc.beginPath(); sc.ellipse(300, 668, 330, 34, 0, 0, TAU); sc.fill();
+  sc.save(); sc.translate(0, -lift);
+  line(sc, 300, 650, 300 + sway(350), 350, '#3b2515', 34);
+  line(sc, 300 + sway(350), 350, 300 + sway(100), 100, '#2c2416', 9);
+
+  for (const b of parts) {
+    const flex = Math.sin(t * 2.2 + b.p) * .015 + wind * .035 * b.flip;
+    const s = b.len / 225;
+    sc.save();
+    sc.translate(300 + sway(b.y), b.y); sc.scale(b.flip, 1); sc.rotate(b.angle + flex);
+    sc.scale(s, Math.max(s, .38));
+    sc.drawImage(b.img, -8, -50, 260, 130);
+    sc.restore();
+  }
+  balls.forEach(b => ball(b, t));
+  sc.globalCompositeOperation = 'lighter';
+  for (const l of lights) {
+    const s = 17 + 11 * Math.sin(t * 2.5 + l.p);
+    sc.drawImage(glows[l.c], l.x + sway(l.y) - s / 2, l.y - s / 2, s, s);
+  }
+  sc.globalCompositeOperation = 'source-over';
+  star(300 + sway(92), 92, t);
+  sc.restore();
+  gifts.forEach(gift);
+  sc.fillStyle = 'rgba(255,240,205,.75)'; sc.font = 'italic 15px Georgia'; sc.textAlign = 'center';
+  sc.fillText('Drag, flick or toss the tree', 300, 678);
+
+  sn.setTransform(ratio, 0, 0, ratio, 0, 0); sn.clearRect(0, 0, W, H);
+  for (const s of stars) {
+    sn.fillStyle = `rgba(255,245,215,${.3 + .25 * Math.sin(t * 2 + s.p)})`;
+    sn.fillRect(s.x, s.y, 1.5, 1.5);
+  }
+  for (const f of flakes) {
+    f.y += (20 + 65 * f.z) * dt;
+    f.x += (Math.sin(t + f.p) * 12 + wind * 45 * f.z) * dt;
+    if (f.y > H + 5) { f.y = -5; f.x = R(0, W); }
+    f.vx = (f.vx || 0) * Math.exp(-2.2 * dt); f.vy = (f.vy || 0) * Math.exp(-2.2 * dt);
+    if (finger) {
+      const dx = f.x - finger.x, dy = f.y - finger.y, d = Math.hypot(dx, dy) || 1;
+      if (d < 100) {
+        const near = 1 - d / 100;
+        f.vx += (dx / d * 1400 + finger.vx * 2) * near * dt;
+        f.vy += (dy / d * 1400 + finger.vy * 2) * near * dt;
+      }
+    }
+    if (Math.abs(f.x - view.x - 300 * view.k) < 230 * view.k) f.vx += bendV * f.z * 2 * dt;
+    f.x += f.vx * dt; f.y += f.vy * dt;
+    f.x = (f.x + W) % W;
+    sn.fillStyle = `rgba(255,255,255,${.3 + f.z * .65})`;
+    sn.beginPath(); sn.arc(f.x, f.y, .6 + f.z * f.z * 3.4, 0, TAU); sn.fill();
+  }
+  if (finger) { finger.vx *= .85; finger.vy *= .85; }
+  puffs = puffs.filter(f => (f.life -= dt) > 0);
+  for (const f of puffs) {
+    f.vy += 260 * dt; f.x += f.vx * dt; f.y += f.vy * dt;
+    sn.fillStyle = `rgba(255,255,255,${Math.min(1, f.life)})`;
+    sn.fillRect(f.x, f.y, 2.5, 2.5);
+  }
+  requestAnimationFrame(frame);
+}
+addEventListener('resize', resize);
+document.fonts.ready.then(resize);
+resize();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
